@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letter Balloons</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, cheerful, calm enough for a 5-year-old; one thing on screen at a time.
+   IDEA: a balloon fair in the sky; each letter is a balloon you pop with the matching key.
+   PICTURE: one huge balloon with the letter, the word picture below, a keyboard "on the grass".
+   COLOUR and TYPE: sky blue field, grass green, balloon colours rotate; Fredoka, round and friendly.
+   LAYOUT: sky top 60%, balloon centred; grass band with the on-screen keyboard; stars across the top. */
+:root{color-scheme:light dark;--sky:light-dark(#7cc8f5,#16234a);--sky2:light-dark(#c9ecff,#2b3d74);--grass:light-dark(#6cc24a,#1f5b33);--grass2:light-dark(#4fa233,#174527);--ink:light-dark(#173052,#f2f6ff);--key:light-dark(#fff,#24345e);--keyink:light-dark(#173052,#e9efff);--sun:light-dark(#ffd23f,#f4f1d0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:18px/1.4 Fredoka,"Comic Sans MS",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;
+  background:linear-gradient(var(--sky) 0%,var(--sky2) 62%,var(--grass) 62%,var(--grass2) 100%)}
+.app{position:relative;height:100%;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+.sun{position:absolute;top:-60px;right:-40px;width:200px;height:200px;border-radius:50%;background:var(--sun);box-shadow:0 0 80px var(--sun);opacity:.9}
+.cloud{position:absolute;background:#fff;border-radius:60px;opacity:.85;animation:drift linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:inherit;border-radius:50%}
+.cloud::before{width:55%;height:150%;left:15%;top:-60%}.cloud::after{width:40%;height:120%;right:12%;top:-40%}
+:root[data-theme=dark] .cloud{opacity:.18}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cloud{opacity:.18}}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.top{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:12px max(3vw,12px);flex-wrap:wrap}
+.stars{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.star{width:28px;height:28px;color:#ffc400;filter:drop-shadow(0 2px 0 rgba(0,0,0,.2));animation:pop .5s}
+.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer;background:var(--key);color:var(--keyink);box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.btn:focus-visible,.opt:focus-visible{outline:4px solid #ff4f9a;outline-offset:2px}
+.stage{position:relative;z-index:1;display:grid;place-items:center;align-content:center;gap:4px;padding:8px}
+.balloon{position:relative;width:clamp(170px,30vh,280px);aspect-ratio:.85;border-radius:50% 50% 48% 48% / 55% 55% 45% 45%;display:grid;place-items:center;cursor:pointer;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.75) 0 8%,transparent 20%),radial-gradient(circle at 40% 35%,var(--b1),var(--b2) 75%);
+  box-shadow:inset -14px -18px 30px rgba(0,0,0,.18),0 18px 30px rgba(0,0,0,.15);animation:float 3s ease-in-out infinite}
+.balloon::after{content:"";position:absolute;bottom:-14px;left:50%;translate:-50% 0;border:10px solid transparent;border-bottom:14px solid var(--b2);transform:rotate(180deg)}
+.balloon .ch{font-size:clamp(110px,21vh,200px);font-weight:700;color:#fff;line-height:1;text-shadow:0 5px 0 rgba(0,0,0,.18);margin-top:-6%}
+.string{width:2px;height:clamp(20px,5vh,50px);background:var(--ink);opacity:.5;margin-top:10px}
+.word{font-size:clamp(26px,5vh,44px);font-weight:700;display:flex;align-items:center;gap:12px;min-height:1.4em}
+.word .pic{font-size:1.4em}
+.word b{color:var(--hl)}
+.balloon.in{animation:rise .6s cubic-bezier(.2,1.4,.4,1),float 3s 0.6s ease-in-out infinite}
+.balloon.no{animation:wiggle .45s}
+.balloon.boom{animation:boom .35s forwards}
+@keyframes float{50%{transform:translateY(-12px) rotate(2deg)}}
+@keyframes rise{from{transform:translateY(60vh) scale(.6)}}
+@keyframes wiggle{20%,60%{transform:translateX(-14px) rotate(-6deg)}40%,80%{transform:translateX(14px) rotate(6deg)}}
+@keyframes boom{60%{transform:scale(1.35);opacity:1}to{transform:scale(1.6);opacity:0}}
+@keyframes pop{from{transform:scale(0)}70%{transform:scale(1.4)}}
+.say{min-height:1.5em;font-size:clamp(20px,3.4vh,30px);font-weight:700;color:var(--ink);text-align:center}
+.kb{position:relative;z-index:2;display:grid;gap:6px;justify-items:center;padding:10px 8px max(14px,env(safe-area-inset-bottom))}
+.row{display:flex;gap:6px}
+.k{width:clamp(26px,7.4vw,58px);height:clamp(34px,6.5vh,56px);border-radius:10px;display:grid;place-items:center;background:var(--key);color:var(--keyink);font-weight:700;font-size:clamp(14px,2.6vw,24px);box-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .1s}
+.k.dim{opacity:.55}
+.k.hint{background:#ffd23f;color:#173052;animation:glow 1s infinite}
+.k.down{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+@keyframes glow{50%{transform:scale(1.18);box-shadow:0 0 0 6px rgba(255,210,63,.6)}}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.menu{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(10,30,60,.35)}
+.card{background:var(--key);color:var(--keyink);border-radius:28px;padding:clamp(20px,4vw,36px);width:min(560px,100%);box-shadow:0 20px 50px rgba(0,0,0,.3);display:grid;gap:16px;max-height:100%;overflow:auto}
+.card h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05;text-wrap:balance}
+.card p{margin:0}
+.grp{display:grid;gap:8px}.grp>span{font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{font:inherit;font-size:17px;border:3px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer;opacity:.6}
+.opt[aria-pressed=true]{opacity:1;background:#ff4f9a;border-color:#ff4f9a;color:#fff}
+.go{font:inherit;font-size:30px;font-weight:700;border:0;border-radius:999px;padding:14px;cursor:pointer;background:#ff4f9a;color:#fff;box-shadow:0 6px 0 #c2266b}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #c2266b}
+.small{font-size:14px;opacity:.75}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:600px){.kb .k{border-radius:7px}.row{gap:4px}.kb{gap:4px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sun"></div>
+  <div class="cloud" style="top:12%;width:140px;height:44px;animation-duration:70s;animation-delay:-20s"></div>
+  <div class="cloud" style="top:30%;width:100px;height:32px;animation-duration:95s;animation-delay:-60s"></div>
+  <div class="top">
+    <div class="stars" id="stars" aria-label="Stars"></div>
+    <button class="btn" id="hear" title="Hear it again">Say it again</button>
+    <button class="btn" id="menuBtn">Menu</button>
+  </div>
+  <div class="stage">
+    <div class="balloon" id="balloon" role="button" aria-label="Hear the letter again"><span class="ch" id="ch">A</span></div>
+    <div class="string"></div>
+    <div class="word" id="word"></div>
+    <div class="say" id="say" aria-live="polite"></div>
+  </div>
+  <div class="kb" id="kb"></div>
+</div>
+<canvas id="fx"></canvas>
+
+<div class="menu" id="menu">
+  <div class="card">
+    <h1>Letter Balloons</h1>
+    <p>A balloon shows a letter and says it out loud. Find that key on the keyboard and press it to pop the balloon!</p>
+    <div class="grp"><span>What to play</span><div class="opts" data-k="set">
+      <button class="opt" data-v="letters">Letters</button><button class="opt" data-v="numbers">Numbers</button><button class="opt" data-v="both">Both</button></div></div>
+    <div class="grp"><span>Order</span><div class="opts" data-k="order">
+      <button class="opt" data-v="random">Surprise me</button><button class="opt" data-v="abc">A to Z in order</button></div></div>
+    <div class="grp"><span>Letters look like</span><div class="opts" data-k="case">
+      <button class="opt" data-v="upper">ABC</button><button class="opt" data-v="lower">abc</button><button class="opt" data-v="mix">Both</button></div></div>
+    <div class="grp"><span>Show the key on the keyboard</span><div class="opts" data-k="hint">
+      <button class="opt" data-v="soon">After a moment</button><button class="opt" data-v="always">Right away</button><button class="opt" data-v="never">Never</button></div></div>
+    <button class="go" id="go">Play!</button>
+    <p class="small">For grown-ups: turn the sound on. Works with any keyboard layout. Click the balloon (or press Space) to hear the letter again. Press Esc for this menu.</p>
+  </div>
+</div>
+
+<script>
+{
+const WORDS={A:["Apple","🍎"],B:["Ball","⚽"],C:["Cat","🐱"],D:["Dog","🐶"],E:["Elephant","🐘"],F:["Fish","🐟"],G:["Giraffe","🦒"],H:["House","🏠"],I:["Ice cream","🍦"],J:["Juice","🧃"],K:["Kite","🪁"],L:["Lion","🦁"],M:["Moon","🌙"],N:["Nose","👃"],O:["Owl","🦉"],P:["Pig","🐷"],Q:["Queen","👑"],R:["Rainbow","🌈"],S:["Sun","☀️"],T:["Tree","🌳"],U:["Umbrella","☂️"],V:["Van","🚐"],W:["Whale","🐳"],X:["Fox","🦊"],Y:["Yo-yo","🪀"],Z:["Zebra","🦓"]};
+const NUMW=["zero","one","two","three","four","five","six","seven","eight","nine"];
+const NUMPIC=["🫧","🍓","🐤","🌟","🍪","🎈","🐞","🍭","🐠","🦋"];
+const COLORS=[["#ff6b9a","#d6336c"],["#ffb020","#e07b00"],["#7a5cff","#4c2fd6"],["#2ec27e","#178a55"],["#ff5a4e","#c8261b"],["#1fb6ff","#0077c2"],["#ff7ad9","#c43aa0"]];
+const PRAISE=["Great job!","Yay!","You did it!","Super!","Awesome!","Well done!","Wow!","Hooray!"];
+const ROWS=["1234567890","QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return localStorage.getItem("lb_"+k)??d}catch{return d}},set(k,v){try{localStorage.setItem("lb_"+k,v)}catch{}}};
+const opt={set:store.get("set","letters"),order:store.get("order","random"),case:store.get("case","upper"),hint:store.get("hint","soon")};
+
+let bag=[],target=null,shownCase="upper",misses=0,stars=0,busy=false,hintT=0,playing=false,colorI=0;
+
+// ---------- sound ----------
+let ac=null;
+function tone(f1,f2,dur,type="sine",vol=.25){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
+function popSound(){tone(900,120,.15,"triangle",.35);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.18,"sine",.18),120+i*90))}
+function boop(){tone(220,160,.18,"square",.08)}
+let voice=null;
+function pickVoice(){const v=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));voice=v.find(v=>/Samantha|Karen|Google US|Google UK.*Female|Moira|Tessa/i.test(v.name))||v.find(v=>/en-US/i.test(v.lang))||v[0]||null}
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(text,{interrupt=true}={}){
+  if(!("speechSynthesis" in window))return;
+  if(interrupt)speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang=voice?.lang||"en-US";u.rate=.8;u.pitch=1.15;speechSynthesis.speak(u)}
+
+// ---------- items ----------
+function items(){const L=Object.keys(WORDS),N=[..."0123456789"];return opt.set==="letters"?L:opt.set==="numbers"?N:[...L,...N]}
+function refill(){bag=items();if(opt.order==="random"){for(let i=bag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}if(bag[0]===target)bag.push(bag.shift())}}
+const isNum=c=>/\d/.test(c);
+function display(c){if(isNum(c))return c;return shownCase==="lower"?c.toLowerCase():c}
+function letterName(c){return isNum(c)?NUMW[+c]:c==="A"?"A,":c}
+function sayLine(c){
+  if(isNum(c))return `${NUMW[+c]}. Find the number ${NUMW[+c]}!`;
+  const [w]=WORDS[c],n=letterName(c);
+  return c==="X"?`${n}. X, like in fox. Find the letter ${n}`:`${n}. ${n} is for ${w}. Find the letter ${n}`}
+function hear(){if(target)speak(sayLine(target))}
+
+// ---------- screen ----------
+function buildKb(){$("kb").innerHTML=ROWS.filter(r=>opt.set!=="letters"||/[A-Z]/.test(r)).filter(r=>opt.set!=="numbers"||/\d/.test(r)).map(r=>`<div class="row">${[...r].map(c=>`<div class="k" data-c="${c}">${c}</div>`).join("")}</div>`).join("")}
+function keyEl(c){return document.querySelector(`.k[data-c="${c}"]`)}
+function clearHint(){clearTimeout(hintT);document.querySelectorAll(".k.hint").forEach(k=>k.classList.remove("hint"))}
+function showHint(){clearHint();keyEl(target)?.classList.add("hint")}
+function next(){
+  clearHint();misses=0;busy=false;
+  if(!bag.length)refill();
+  target=bag.shift();
+  shownCase=opt.case==="mix"?(Math.random()<.5?"upper":"lower"):opt.case;
+  const [b1,b2]=COLORS[colorI++%COLORS.length];
+  const b=$("balloon");b.style.setProperty("--b1",b1);b.style.setProperty("--b2",b2);
+  b.className="balloon";void b.offsetWidth;b.classList.add("in");
+  $("ch").textContent=display(target);
+  if(isNum(target)){const n=+target;$("word").innerHTML=n?`<span class="pic">${NUMPIC[n].repeat(n)}</span>`:`<span>zero, nothing!</span>`}
+  else{const [w,p]=WORDS[target];const i=target==="X"?w.toUpperCase().indexOf("X"):0;
+    $("word").style.setProperty("--hl",b2);
+    $("word").innerHTML=`<span class="pic">${p}</span><span>${w.slice(0,i)}<b>${w[i]}</b>${w.slice(i+1)}</span>`}
+  $("say").textContent="";
+  speak(sayLine(target));
+  if(opt.hint==="always")showHint();else if(opt.hint==="soon")hintT=setTimeout(showHint,6000);
+}
+function addStar(){stars++;const s=document.createElement("div");s.className="star";s.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.3 5.5 22l1.7-7.4-5.7-5 7.5-.7z"/></svg>';$("stars").append(s);if($("stars").children.length>20)$("stars").firstChild.remove()}
+
+function press(c){
+  if(!playing||busy)return;
+  const k=keyEl(c);if(k){k.classList.add("down");setTimeout(()=>k.classList.remove("down"),150)}
+  if(c===target){
+    busy=true;clearHint();popSound();confetti(stars%10===9?260:90);addStar();
+    $("balloon").className="balloon boom";
+    const big=stars%10===0;
+    const msg=big?`${stars} stars! You are a superstar!`:PRAISE[Math.random()*PRAISE.length|0];
+    $("say").textContent=msg;
+    speak(isNum(c)?`${NUMW[+c]}! ${msg}`:`${c}! ${msg}`);
+    setTimeout(next,big?3200:1900);
+  }else{
+    misses++;boop();const b=$("balloon");b.className="balloon";void b.offsetWidth;b.classList.add("no");
+    const what=isNum(c)?NUMW[+c]:c, want=isNum(target)?`the number ${NUMW[+target]}`:`the letter ${letterName(target)}`;
+    $("say").textContent=`That's ${what}. Try again!`;
+    speak(`That's ${what}. Find ${want}`);
+    if(misses>=2&&opt.hint!=="never")showHint();
+  }
+}
+
+// keyboard: use physical key codes so any layout (e.g. Ukrainian) still works
+addEventListener("keydown",e=>{
+  if(e.key==="Escape"){openMenu();return}
+  if(!playing)return;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  e.preventDefault();
+  if(e.repeat)return;
+  if(e.code==="Space"){hear();return}
+  let m=e.code.match(/^Key([A-Z])$/)||e.code.match(/^(?:Digit|Numpad)(\d)$/);
+  if(m)press(m[1]);else boop();
+});
+$("kb").addEventListener("click",e=>{const k=e.target.closest(".k");if(k)press(k.dataset.c)});
+$("balloon").addEventListener("click",hear);
+$("hear").addEventListener("click",hear);
+$("menuBtn").addEventListener("click",openMenu);
+
+// ---------- menu ----------
+function syncOpts(){document.querySelectorAll(".opts").forEach(g=>g.querySelectorAll(".opt").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===opt[g.dataset.k])))}
+document.querySelectorAll(".opts").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;opt[g.dataset.k]=b.dataset.v;store.set(g.dataset.k,b.dataset.v);syncOpts()}));
+function openMenu(){playing=false;clearHint();if("speechSynthesis" in window)speechSynthesis.cancel();$("menu").style.display="";syncOpts();$("go").focus()}
+$("go").addEventListener("click",()=>{
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
+  $("menu").style.display="none";playing=true;bag=[];target=null;buildKb();
+  try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch{}
+  next();
+});
+syncOpts();
+
+// ---------- confetti ----------
+const cv=$("fx"),cx=cv.getContext("2d");let parts=[],raf=0;
+function confetti(n){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;
+  const r=$("balloon").getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=4+Math.random()*9;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-4,r:5+Math.random()*7,c:COLORS[i%COLORS.length][0],life:90+Math.random()*40,rot:Math.random()*6})}
+  if(!raf)raf=requestAnimationFrame(tick)}
+function tick(){
+  const d=devicePixelRatio;cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,innerWidth,innerHeight);
+  parts=parts.filter(p=>--p.life>0);
+  for(const p of parts){p.vy+=.25;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.rot+=.2;cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.globalAlpha=Math.min(1,p.life/30);cx.fillStyle=p.c;cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);cx.restore()}
+  raf=parts.length?requestAnimationFrame(tick):0}
+}
+</script>
+</body>
+</html>
