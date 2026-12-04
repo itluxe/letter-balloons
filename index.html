@@ -50,9 +50,9 @@ body{margin:0;color:var(--ink);font:18px/1.4 Fredoka,"Comic Sans MS",system-ui,s
 @keyframes boom{60%{transform:scale(1.35);opacity:1}to{transform:scale(1.6);opacity:0}}
 @keyframes pop{from{transform:scale(0)}70%{transform:scale(1.4)}}
 .say{min-height:1.5em;font-size:clamp(20px,3.4vh,30px);font-weight:700;color:var(--ink);text-align:center}
-.kb{position:relative;z-index:2;display:grid;gap:6px;justify-items:center;padding:10px 8px max(14px,env(safe-area-inset-bottom))}
+.kb{--kw:clamp(22px,6.6vw,56px);position:relative;z-index:2;display:grid;gap:6px;justify-content:center;justify-items:start;padding:10px 8px max(14px,env(safe-area-inset-bottom))}
 .row{display:flex;gap:6px}
-.k{width:clamp(26px,7.4vw,58px);height:clamp(34px,6.5vh,56px);border-radius:10px;display:grid;place-items:center;background:var(--key);color:var(--keyink);font-weight:700;font-size:clamp(14px,2.6vw,24px);box-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .1s}
+.k{width:var(--kw);height:clamp(34px,6.5vh,56px);border-radius:10px;display:grid;place-items:center;background:var(--key);color:var(--keyink);font-weight:700;font-size:clamp(14px,2.6vw,24px);box-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .1s}
 .k.dim{opacity:.55}
 .k.hint{background:#ffd23f;color:#173052;animation:glow 1s infinite}
 .k.down{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
@@ -97,6 +97,9 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
   <div class="card">
     <h1>Letter Balloons</h1>
     <p>A balloon shows a letter and says it out loud. Find that key on the keyboard and press it to pop the balloon!</p>
+    <div class="grp"><span>Language</span><div class="opts" data-k="lang">
+      <button class="opt" data-v="en">English</button><button class="opt" data-v="uk">Українська</button><button class="opt" data-v="fr">Français</button><button class="opt" data-v="es">Español</button></div>
+      <p class="small" id="vnote"></p></div>
     <div class="grp"><span>What to play</span><div class="opts" data-k="set">
       <button class="opt" data-v="letters">Letters</button><button class="opt" data-v="numbers">Numbers</button><button class="opt" data-v="both">Both</button></div></div>
     <div class="grp"><span>How the letter comes</span><div class="opts" data-k="show">
@@ -114,51 +117,230 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 
 <script>
 {
-const WORDS={A:["Apple","🍎"],B:["Ball","⚽"],C:["Cat","🐱"],D:["Dog","🐶"],E:["Elephant","🐘"],F:["Fish","🐟"],G:["Giraffe","🦒"],H:["House","🏠"],I:["Ice cream","🍦"],J:["Juice","🧃"],K:["Kite","🪁"],L:["Lion","🦁"],M:["Moon","🌙"],N:["Nose","👃"],O:["Owl","🦉"],P:["Pig","🐷"],Q:["Queen","👑"],R:["Rainbow","🌈"],S:["Sun","☀️"],T:["Tree","🌳"],U:["Umbrella","☂️"],V:["Van","🚐"],W:["Whale","🐳"],X:["Fox","🦊"],Y:["Yo-yo","🪀"],Z:["Zebra","🦓"]};
-const NUMW=["zero","one","two","three","four","five","six","seven","eight","nine"];
-const NUMPIC=["🫧","🍓","🐤","🌟","🍪","🎈","🐞","🍭","🐠","🦋"];
+// ---------- languages ----------
+// letters: [letter, how the voice names it, word, picture]
+const L=s=>s.trim().split("\n").map(r=>r.trim().split("|"));
+const LANGS={
+ en:{name:"English",voice:"en",letters:L(`
+  A|A|Apple|🍎
+  B|B|Ball|⚽
+  C|C|Cat|🐱
+  D|D|Dog|🐶
+  E|E|Elephant|🐘
+  F|F|Fish|🐟
+  G|G|Giraffe|🦒
+  H|H|House|🏠
+  I|I|Ice cream|🍦
+  J|J|Juice|🧃
+  K|K|Kite|🪁
+  L|L|Lion|🦁
+  M|M|Moon|🌙
+  N|N|Nose|👃
+  O|O|Owl|🦉
+  P|P|Pig|🐷
+  Q|Q|Queen|👑
+  R|R|Rainbow|🌈
+  S|S|Sun|☀️
+  T|T|Tree|🌳
+  U|U|Umbrella|☂️
+  V|V|Van|🚐
+  W|W|Whale|🐳
+  X|X|Fox|🦊
+  Y|Y|Yo-yo|🪀
+  Z|Z|Zebra|🦓`),
+  nums:["zero","one","two","three","four","five","six","seven","eight","nine"],
+  isFor:(n,w)=>`${n}. ${n} is for ${w}.`,likeIn:(n,w)=>`${n}, like in ${w}.`,
+  findL:n=>`Find the letter ${n}`,findN:x=>`Find the number ${x}`,that:x=>`That's ${x}.`,again:"Try again!",
+  praise:["Great job!","Yay!","You did it!","Super!","Awesome!","Well done!","Wow!","Hooray!"],
+  star:n=>`${n} stars! You are a superstar!`,listen:"Listen…",zero:"zero, nothing!"},
+ uk:{name:"Ukrainian",voice:"uk",letters:L(`
+  А|а|Ананас|🍍
+  Б|бе|Банан|🍌
+  В|ве|Вовк|🐺
+  Г|ге|Гриб|🍄
+  Ґ|ґе|Ґудзик|🔘
+  Д|де|Дім|🏠
+  Е|е|Ескімо|🍦
+  Є|є|Єнот|🦝
+  Ж|же|Жаба|🐸
+  З|зе|Зебра|🦓
+  И|и|Индик|🦃
+  І|і|Іграшка|🧸
+  Ї|ї|Їжак|🦔
+  Й|йот|Йогурт|🥛
+  К|ка|Кіт|🐱
+  Л|ел|Лев|🦁
+  М|ем|Мишка|🐭
+  Н|ен|Ніс|👃
+  О|о|Олівець|✏️
+  П|пе|Півень|🐓
+  Р|ер|Риба|🐟
+  С|ес|Сонце|☀️
+  Т|те|Тигр|🐯
+  У|у|Усмішка|😊
+  Ф|еф|Фламінго|🦩
+  Х|ха|Хліб|🍞
+  Ц|це|Цукерка|🍬
+  Ч|че|Черепаха|🐢
+  Ш|ша|Шапка|🧢
+  Щ|ща|Щеня|🐶
+  Ь|м'який знак|Кінь|🐴
+  Ю|ю|Юла|🪀
+  Я|я|Яблуко|🍎`),
+  nums:["нуль","один","два","три","чотири","п'ять","шість","сім","вісім","дев'ять"],
+  isFor:(n,w)=>`${n}. ${n}, як ${w}.`,likeIn:(n,w)=>`${n}, як у слові ${w}.`,
+  findL:n=>`Знайди літеру ${n}`,findN:x=>`Знайди цифру ${x}`,that:x=>`Це ${x}.`,again:"Спробуй ще!",
+  praise:["Молодець!","Чудово!","Супер!","Ура!","Так тримати!","Браво!"],
+  star:n=>`${n} зірочок! Ти суперзірка!`,listen:"Слухай…",zero:"нуль, нічого!"},
+ fr:{name:"French",voice:"fr",fold:true,letters:L(`
+  A|a|Abeille|🐝
+  B|bé|Ballon|⚽
+  C|cé|Chat|🐱
+  D|dé|Dauphin|🐬
+  E|e|Éléphant|🐘
+  F|effe|Fraise|🍓
+  G|gé|Girafe|🦒
+  H|hache|Hibou|🦉
+  I|i|Île|🏝️
+  J|ji|Jus|🧃
+  K|ka|Koala|🐨
+  L|elle|Lion|🦁
+  M|emme|Maison|🏠
+  N|enne|Nuage|☁️
+  O|o|Orange|🍊
+  P|pé|Pomme|🍎
+  Q|ku|Quille|🎳
+  R|erre|Renard|🦊
+  S|esse|Soleil|☀️
+  T|té|Tortue|🐢
+  U|u|Usine|🏭
+  V|vé|Vache|🐮
+  W|double vé|Wagon|🚃
+  X|ixe|Taxi|🚕
+  Y|i grec|Yoyo|🪀
+  Z|zède|Zèbre|🦓`),
+  nums:["zéro","un","deux","trois","quatre","cinq","six","sept","huit","neuf"],
+  isFor:(n,w)=>`${n}. ${n} comme ${w}.`,likeIn:(n,w)=>`${n}, comme dans ${w}.`,
+  findL:n=>`Trouve la lettre ${n}`,findN:x=>`Trouve le chiffre ${x}`,that:x=>`C'est ${x}.`,again:"Essaie encore !",
+  praise:["Bravo !","Super !","Génial !","Bien joué !","Youpi !","Magnifique !"],
+  star:n=>`${n} étoiles ! Tu es une super star !`,listen:"Écoute…",zero:"zéro, rien !"},
+ es:{name:"Spanish",voice:"es",letters:L(`
+  A|a|Avión|✈️
+  B|be|Barco|⛵
+  C|ce|Casa|🏠
+  D|de|Dado|🎲
+  E|e|Elefante|🐘
+  F|efe|Fresa|🍓
+  G|ge|Gato|🐱
+  H|hache|Helado|🍦
+  I|i|Isla|🏝️
+  J|jota|Jirafa|🦒
+  K|ka|Koala|🐨
+  L|ele|León|🦁
+  M|eme|Manzana|🍎
+  N|ene|Nube|☁️
+  Ñ|eñe|Piña|🍍
+  O|o|Oso|🐻
+  P|pe|Perro|🐶
+  Q|cu|Queso|🧀
+  R|erre|Ratón|🐭
+  S|ese|Sol|☀️
+  T|te|Tortuga|🐢
+  U|u|Uvas|🍇
+  V|uve|Vaca|🐮
+  W|uve doble|Kiwi|🥝
+  X|equis|Taxi|🚕
+  Y|ye|Yoyó|🪀
+  Z|zeta|Zapato|👟`),
+  nums:["cero","uno","dos","tres","cuatro","cinco","seis","siete","ocho","nueve"],
+  isFor:(n,w)=>`${n}. ${n} de ${w}.`,likeIn:(n,w)=>`${n}, como en ${w}.`,
+  findL:n=>`Busca la letra ${n}`,findN:x=>`Busca el número ${x}`,that:x=>`Es ${x}.`,again:"¡Inténtalo otra vez!",
+  praise:["¡Muy bien!","¡Genial!","¡Bravo!","¡Lo lograste!","¡Fantástico!","¡Súper!"],
+  star:n=>`¡${n} estrellas! ¡Eres una superestrella!`,listen:"Escucha…",zero:"cero, ¡nada!"}
+};
+// physical keys, row by row, with each row's indent (in key widths)
+const ROWS=[["Backquote",..."1234567890"].map(c=>c.length>1?c:"Digit"+c),
+  [..."QWERTYUIOP"].map(c=>"Key"+c).concat("BracketLeft","BracketRight"),
+  [..."ASDFGHJKL"].map(c=>"Key"+c).concat("Semicolon","Quote"),
+  [..."ZXCVBNM"].map(c=>"Key"+c).concat("Comma","Period")];
+const OFF=[0,.5,.75,1.25];
+const LATIN=Object.fromEntries([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(c=>["Key"+c,c]));
+const UKMAP={Backquote:"Ґ"};
+["ЙЦУКЕНГШЩЗХЇ","ФІВАПРОЛДЖЄ","ЯЧСМИТЬБЮ"].forEach((s,i)=>[...s].forEach((c,j)=>UKMAP[ROWS[i+1][j]]=c));
+LANGS.en.kmap=LATIN;LANGS.fr.kmap=LATIN;LANGS.es.kmap={...LATIN,Semicolon:"Ñ"};LANGS.uk.kmap=UKMAP;
+for(const l of Object.values(LANGS)){l.alpha=l.letters.map(x=>x[0]);l.by=Object.fromEntries(l.letters.map(x=>[x[0],x]))}
+
+const NUMPIC=["","🍓","🐤","🌟","🍪","🎈","🐞","🍭","🐠","🦋"];
 const COLORS=[["#ff6b9a","#d6336c"],["#ffb020","#e07b00"],["#7a5cff","#4c2fd6"],["#2ec27e","#178a55"],["#ff5a4e","#c8261b"],["#1fb6ff","#0077c2"],["#ff7ad9","#c43aa0"]];
-const PRAISE=["Great job!","Yay!","You did it!","Super!","Awesome!","Well done!","Wow!","Hooray!"];
-const ROWS=["1234567890","QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return localStorage.getItem("lb_"+k)??d}catch{return d}},set(k,v){try{localStorage.setItem("lb_"+k,v)}catch{}}};
-const opt={set:store.get("set","letters"),order:store.get("order","random"),case:store.get("case","upper"),hint:store.get("hint","soon"),show:store.get("show","see")};
+const navLang=(navigator.language||"en").slice(0,2);
+const opt={lang:store.get("lang",LANGS[navLang]?navLang:"en"),set:store.get("set","letters"),order:store.get("order","random"),case:store.get("case","upper"),hint:store.get("hint","soon"),show:store.get("show","see")};
+const lang=()=>LANGS[opt.lang]||LANGS.en;
 const REPEAT_MS=10000,MAX_REPEATS=5;let repT=0,reps=0;
 function stopRepeat(){clearTimeout(repT)}
 function armRepeat(){stopRepeat();if(reps>=MAX_REPEATS)return;repT=setTimeout(()=>{if(!playing||busy)return;reps++;hear();armRepeat()},REPEAT_MS)}
 
-let bag=[],target=null,shownCase="upper",misses=0,stars=0,busy=false,hintT=0,playing=false,colorI=0;
+let bag=[],target=null,shownCase="upper",misses=0,stars=0,busy=false,hintT=0,playing=false,colorI=0,codeMap={};
 
 // ---------- sound ----------
 let ac=null;
 function tone(f1,f2,dur,type="sine",vol=.25){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
 function popSound(){tone(900,120,.15,"triangle",.35);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.18,"sine",.18),120+i*90))}
 function boop(){tone(220,160,.18,"square",.08)}
+const hasTTS="speechSynthesis" in window;
 let voice=null;
-function pickVoice(){const v=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));voice=v.find(v=>/Samantha|Karen|Google US|Google UK.*Female|Moira|Tessa/i.test(v.name))||v.find(v=>/en-US/i.test(v.lang))||v[0]||null}
-if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function speak(text,{interrupt=true}={}){
-  if(!("speechSynthesis" in window))return;
-  if(interrupt)speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang=voice?.lang||"en-US";u.rate=.8;u.pitch=1.15;speechSynthesis.speak(u)}
+const FAV={en:/Samantha|Karen|Google US|Google UK.*Female|Moira|Tessa/i,uk:/Lesya|Google/i,fr:/Am[ée]lie|Audrey|Thomas|Google fran/i,es:/M[óo]nica|Paulina|Google espa/i};
+const REGION={en:"en-us",uk:"uk-ua",fr:"fr-fr",es:"es-es"};
+function pickVoice(){
+  if(!hasTTS)return;const p=lang().voice,all=speechSynthesis.getVoices(),v=all.filter(v=>v.lang.toLowerCase().startsWith(p));
+  const main=v.filter(v=>v.lang.replace("_","-").toLowerCase()===REGION[opt.lang]),fav=x=>x.find(v=>FAV[opt.lang]?.test(v.name));
+  voice=fav(main)||main[0]||fav(v)||v[0]||null;
+  $("vnote").textContent=!hasTTS?"This browser can't speak, so the game will be silent.":all.length&&!voice?`No ${lang().name} voice was found on this device, so letters may sound wrong. On a Mac add one in System Settings → Accessibility → Spoken Content → System voice → Manage Voices; on Windows in Settings → Time & language → Speech.`:""}
+if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(text){
+  if(!hasTTS)return;speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang=voice?.lang||lang().voice;u.rate=.8;u.pitch=1.15;speechSynthesis.speak(u)}
 
 // ---------- items ----------
-function items(){const L=Object.keys(WORDS),N=[..."0123456789"];return opt.set==="letters"?L:opt.set==="numbers"?N:[...L,...N]}
-function refill(){bag=items();if(opt.order==="random"){for(let i=bag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}if(bag[0]===target)bag.push(bag.shift())}}
+function items(){const N=[..."0123456789"],A=lang().alpha;return opt.set==="letters"?A:opt.set==="numbers"?N:[...A,...N]}
+function refill(){bag=[...items()];if(opt.order==="random"){for(let i=bag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}if(bag[0]===target)bag.push(bag.shift())}}
 const isNum=c=>/\d/.test(c);
-function display(c){if(isNum(c))return c;return shownCase==="lower"?c.toLowerCase():c}
-function letterName(c){return isNum(c)?NUMW[+c]:c==="A"?"A,":c}
+const fold=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"");
+function display(c){return isNum(c)?c:shownCase==="lower"?c.toLowerCase():c}
+function nameOf(c){return isNum(c)?lang().nums[+c]:lang().by[c]?.[1]??c}
+function wordIdx(c){const W=lang().by[c][2].toUpperCase();let i=W.indexOf(c);if(i<0&&lang().fold)i=fold(W).indexOf(c);return Math.max(i,0)}
+function findLine(c){return isNum(c)?lang().findN(nameOf(c)):lang().findL(nameOf(c))}
 function sayLine(c){
-  if(isNum(c))return `${NUMW[+c]}. Find the number ${NUMW[+c]}!`;
-  const [w]=WORDS[c],n=letterName(c);
-  return c==="X"?`${n}. X, like in fox. Find the letter ${n}`:`${n}. ${n} is for ${w}. Find the letter ${n}`}
+  if(isNum(c))return `${nameOf(c)}. ${findLine(c)}!`;
+  const w=lang().by[c][2],n=nameOf(c);
+  return `${wordIdx(c)?lang().likeIn(n,w):lang().isFor(n,w)} ${findLine(c)}`}
 function hear(){if(target)speak(sayLine(target))}
 
+// ---------- keyboard map ----------
+async function setupKeys(){
+  const A=lang().alpha;let m={...lang().kmap};
+  try{if(navigator.keyboard?.getLayoutMap){const lm=await navigator.keyboard.getLayoutMap(),cand={};let hit=0;
+    for(const [code,ch] of lm){const u=ch.toUpperCase();if(A.includes(u)&&!Object.values(cand).includes(u)){cand[code]=u;hit++}}
+    if(hit>=A.length*.8){const used=new Set(Object.values(cand));
+      for(const [code,ch] of Object.entries(m))if(!used.has(ch)&&!cand[code])cand[code]=ch; // e.g. Ñ on an English keyboard
+      m=cand}}}catch{}
+  for(let d=0;d<10;d++)m["Digit"+d]=String(d);
+  codeMap=m;}
+
 // ---------- screen ----------
-function buildKb(){$("kb").innerHTML=ROWS.filter(r=>opt.set!=="letters"||/[A-Z]/.test(r)).filter(r=>opt.set!=="numbers"||/\d/.test(r)).map(r=>`<div class="row">${[...r].map(c=>`<div class="k" data-c="${c}">${c}</div>`).join("")}</div>`).join("")}
-function keyEl(c){return document.querySelector(`.k[data-c="${c}"]`)}
+function buildKb(){
+  const act=new Set(items());
+  $("kb").innerHTML=ROWS.map((r,i)=>{const ks=r.filter(c=>act.has(codeMap[c]));
+    return ks.length?`<div class="row" style="margin-left:calc(var(--kw) * ${OFF[i]})">${ks.map(c=>`<div class="k" data-c="${codeMap[c]}">${codeMap[c]}</div>`).join("")}</div>`:""}).join("")}
+function keyEl(c){return document.querySelector(`.k[data-c="${CSS.escape(c)}"]`)}
 function clearHint(){clearTimeout(hintT);document.querySelectorAll(".k.hint").forEach(k=>k.classList.remove("hint"))}
 function showHint(){clearHint();keyEl(target)?.classList.add("hint")}
+function reveal(){
+  $("ch").textContent=display(target);
+  if(isNum(target)){const n=+target;$("word").innerHTML=n?`<span class="pic">${NUMPIC[n].repeat(n)}</span>`:`<span>${lang().zero}</span>`}
+  else{const [,,w,p]=lang().by[target],i=wordIdx(target);
+    $("word").innerHTML=`<span class="pic">${p}</span><span>${w.slice(0,i)}<b>${w[i]}</b>${w.slice(i+1)}</span>`}}
 function next(){
   clearHint();misses=0;busy=false;
   if(!bag.length)refill();
@@ -168,40 +350,35 @@ function next(){
   const b=$("balloon");b.style.setProperty("--b1",b1);b.style.setProperty("--b2",b2);
   b.className="balloon";void b.offsetWidth;b.classList.add("in");
   $("word").style.setProperty("--hl",b2);
-  if(opt.show==="sound"){$("ch").textContent="?";$("word").innerHTML="<span>Listen…</span>"}else reveal();
+  if(opt.show==="sound"){$("ch").textContent="?";$("word").innerHTML=`<span>${lang().listen}</span>`}else reveal();
   $("say").textContent="";
   reps=0;speak(sayLine(target));armRepeat();
   if(opt.hint==="always")showHint();else if(opt.hint==="soon")hintT=setTimeout(showHint,6000);
 }
-function reveal(){
-  $("ch").textContent=display(target);
-  if(isNum(target)){const n=+target;$("word").innerHTML=n?`<span class="pic">${NUMPIC[n].repeat(n)}</span>`:`<span>zero, nothing!</span>`}
-  else{const [w,p]=WORDS[target];const i=target==="X"?w.toUpperCase().indexOf("X"):0;
-    $("word").innerHTML=`<span class="pic">${p}</span><span>${w.slice(0,i)}<b>${w[i]}</b>${w.slice(i+1)}</span>`}}
 function addStar(){stars++;const s=document.createElement("div");s.className="star";s.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.3 5.5 22l1.7-7.4-5.7-5 7.5-.7z"/></svg>';$("stars").append(s);if($("stars").children.length>20)$("stars").firstChild.remove()}
 
 function press(c){
   if(!playing||busy)return;
   const k=keyEl(c);if(k){k.classList.add("down");setTimeout(()=>k.classList.remove("down"),150)}
+  const T=lang();
   if(c===target){
     busy=true;clearHint();stopRepeat();if(opt.show==="sound")reveal();popSound();confetti(stars%10===9?260:90);addStar();
     $("balloon").className="balloon boom";
-    const big=stars%10===0;
-    const msg=big?`${stars} stars! You are a superstar!`:PRAISE[Math.random()*PRAISE.length|0];
+    const big=stars%10===0,msg=big?T.star(stars):T.praise[Math.random()*T.praise.length|0];
     $("say").textContent=msg;
-    speak(isNum(c)?`${NUMW[+c]}! ${msg}`:`${c}! ${msg}`);
+    speak(`${nameOf(c)}! ${msg}`);
     setTimeout(next,big?3200:1900);
   }else{
     misses++;boop();const b=$("balloon");b.className="balloon";void b.offsetWidth;b.classList.add("no");
-    const what=isNum(c)?NUMW[+c]:c, want=isNum(target)?`the number ${NUMW[+target]}`:`the letter ${letterName(target)}`;
-    $("say").textContent=`That's ${what}. Try again!`;
-    speak(`That's ${what}. Find ${want}`);
+    $("say").textContent=`${T.that(isNum(c)?c:display(c))} ${T.again}`;
+    speak(`${T.that(nameOf(c))} ${findLine(target)}`);
     if(misses>=2&&opt.hint!=="never")showHint();
     armRepeat();
   }
 }
 
-// keyboard: use physical key codes so any layout (e.g. Ukrainian) still works
+// keys: the typed character when it's in this language's alphabet, otherwise the physical key position,
+// so a Ukrainian game works on an English keyboard and the other way round
 addEventListener("keydown",e=>{
   if(e.key==="Escape"){openMenu();return}
   if(!playing)return;
@@ -209,8 +386,9 @@ addEventListener("keydown",e=>{
   e.preventDefault();
   if(e.repeat)return;
   if(e.code==="Space"){hear();return}
-  let m=e.code.match(/^Key([A-Z])$/)||e.code.match(/^(?:Digit|Numpad)(\d)$/);
-  if(m)press(m[1]);else boop();
+  const d=e.code.match(/^(?:Digit|Numpad)(\d)$/),k=(e.key||"").toUpperCase();
+  const c=d?d[1]:lang().alpha.includes(k)?k:lang().alpha.includes(codeMap[e.code])?codeMap[e.code]:null;
+  if(c)press(c);else boop();
 });
 $("kb").addEventListener("click",e=>{const k=e.target.closest(".k");if(k)press(k.dataset.c)});
 $("balloon").addEventListener("click",hear);
@@ -219,12 +397,14 @@ $("menuBtn").addEventListener("click",openMenu);
 
 // ---------- menu ----------
 function syncOpts(){document.querySelectorAll(".opts").forEach(g=>g.querySelectorAll(".opt").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===opt[g.dataset.k])))}
-document.querySelectorAll(".opts").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;opt[g.dataset.k]=b.dataset.v;store.set(g.dataset.k,b.dataset.v);syncOpts()}));
-function openMenu(){playing=false;clearHint();stopRepeat();if("speechSynthesis" in window)speechSynthesis.cancel();$("menu").style.display="";syncOpts();$("go").focus()}
-$("go").addEventListener("click",()=>{
+document.querySelectorAll(".opts").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;opt[g.dataset.k]=b.dataset.v;store.set(g.dataset.k,b.dataset.v);syncOpts();if(g.dataset.k==="lang")pickVoice()}));
+function openMenu(){playing=false;clearHint();stopRepeat();if(hasTTS)speechSynthesis.cancel();$("menu").style.display="";syncOpts();$("go").focus()}
+$("go").addEventListener("click",async()=>{
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
-  $("menu").style.display="none";playing=true;bag=[];target=null;buildKb();
   try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch{}
+  pickVoice();
+  $("menu").style.display="none";bag=[];target=null;
+  await setupKeys();buildKb();playing=true;
   next();
 });
 syncOpts();
