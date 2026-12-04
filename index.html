@@ -99,6 +99,8 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
     <p>A balloon shows a letter and says it out loud. Find that key on the keyboard and press it to pop the balloon!</p>
     <div class="grp"><span>What to play</span><div class="opts" data-k="set">
       <button class="opt" data-v="letters">Letters</button><button class="opt" data-v="numbers">Numbers</button><button class="opt" data-v="both">Both</button></div></div>
+    <div class="grp"><span>How the letter comes</span><div class="opts" data-k="show">
+      <button class="opt" data-v="see">See and hear</button><button class="opt" data-v="sound">Only sound</button></div></div>
     <div class="grp"><span>Order</span><div class="opts" data-k="order">
       <button class="opt" data-v="random">Surprise me</button><button class="opt" data-v="abc">A to Z in order</button></div></div>
     <div class="grp"><span>Letters look like</span><div class="opts" data-k="case">
@@ -120,7 +122,10 @@ const PRAISE=["Great job!","Yay!","You did it!","Super!","Awesome!","Well done!"
 const ROWS=["1234567890","QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return localStorage.getItem("lb_"+k)??d}catch{return d}},set(k,v){try{localStorage.setItem("lb_"+k,v)}catch{}}};
-const opt={set:store.get("set","letters"),order:store.get("order","random"),case:store.get("case","upper"),hint:store.get("hint","soon")};
+const opt={set:store.get("set","letters"),order:store.get("order","random"),case:store.get("case","upper"),hint:store.get("hint","soon"),show:store.get("show","see")};
+const REPEAT_MS=10000,MAX_REPEATS=5;let repT=0,reps=0;
+function stopRepeat(){clearTimeout(repT)}
+function armRepeat(){stopRepeat();if(reps>=MAX_REPEATS)return;repT=setTimeout(()=>{if(!playing||busy)return;reps++;hear();armRepeat()},REPEAT_MS)}
 
 let bag=[],target=null,shownCase="upper",misses=0,stars=0,busy=false,hintT=0,playing=false,colorI=0;
 
@@ -162,22 +167,24 @@ function next(){
   const [b1,b2]=COLORS[colorI++%COLORS.length];
   const b=$("balloon");b.style.setProperty("--b1",b1);b.style.setProperty("--b2",b2);
   b.className="balloon";void b.offsetWidth;b.classList.add("in");
+  $("word").style.setProperty("--hl",b2);
+  if(opt.show==="sound"){$("ch").textContent="?";$("word").innerHTML="<span>Listen…</span>"}else reveal();
+  $("say").textContent="";
+  reps=0;speak(sayLine(target));armRepeat();
+  if(opt.hint==="always")showHint();else if(opt.hint==="soon")hintT=setTimeout(showHint,6000);
+}
+function reveal(){
   $("ch").textContent=display(target);
   if(isNum(target)){const n=+target;$("word").innerHTML=n?`<span class="pic">${NUMPIC[n].repeat(n)}</span>`:`<span>zero, nothing!</span>`}
   else{const [w,p]=WORDS[target];const i=target==="X"?w.toUpperCase().indexOf("X"):0;
-    $("word").style.setProperty("--hl",b2);
-    $("word").innerHTML=`<span class="pic">${p}</span><span>${w.slice(0,i)}<b>${w[i]}</b>${w.slice(i+1)}</span>`}
-  $("say").textContent="";
-  speak(sayLine(target));
-  if(opt.hint==="always")showHint();else if(opt.hint==="soon")hintT=setTimeout(showHint,6000);
-}
+    $("word").innerHTML=`<span class="pic">${p}</span><span>${w.slice(0,i)}<b>${w[i]}</b>${w.slice(i+1)}</span>`}}
 function addStar(){stars++;const s=document.createElement("div");s.className="star";s.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.3 5.5 22l1.7-7.4-5.7-5 7.5-.7z"/></svg>';$("stars").append(s);if($("stars").children.length>20)$("stars").firstChild.remove()}
 
 function press(c){
   if(!playing||busy)return;
   const k=keyEl(c);if(k){k.classList.add("down");setTimeout(()=>k.classList.remove("down"),150)}
   if(c===target){
-    busy=true;clearHint();popSound();confetti(stars%10===9?260:90);addStar();
+    busy=true;clearHint();stopRepeat();if(opt.show==="sound")reveal();popSound();confetti(stars%10===9?260:90);addStar();
     $("balloon").className="balloon boom";
     const big=stars%10===0;
     const msg=big?`${stars} stars! You are a superstar!`:PRAISE[Math.random()*PRAISE.length|0];
@@ -190,6 +197,7 @@ function press(c){
     $("say").textContent=`That's ${what}. Try again!`;
     speak(`That's ${what}. Find ${want}`);
     if(misses>=2&&opt.hint!=="never")showHint();
+    armRepeat();
   }
 }
 
@@ -212,7 +220,7 @@ $("menuBtn").addEventListener("click",openMenu);
 // ---------- menu ----------
 function syncOpts(){document.querySelectorAll(".opts").forEach(g=>g.querySelectorAll(".opt").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===opt[g.dataset.k])))}
 document.querySelectorAll(".opts").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;opt[g.dataset.k]=b.dataset.v;store.set(g.dataset.k,b.dataset.v);syncOpts()}));
-function openMenu(){playing=false;clearHint();if("speechSynthesis" in window)speechSynthesis.cancel();$("menu").style.display="";syncOpts();$("go").focus()}
+function openMenu(){playing=false;clearHint();stopRepeat();if("speechSynthesis" in window)speechSynthesis.cancel();$("menu").style.display="";syncOpts();$("go").focus()}
 $("go").addEventListener("click",()=>{
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
   $("menu").style.display="none";playing=true;bag=[];target=null;buildKb();
